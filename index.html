@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MeasureLog" />
+  <meta name="theme-color" content="#0f1a14" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>MeasureLog</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+    :root{
+      --bg:#0f1a14;--bg2:#162010;--surface:#1e2d1a;--surface2:#253520;
+      --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+      --accent:#3ecf7a;--accent-dim:rgba(62,207,122,0.12);--accent-dim2:rgba(62,207,122,0.22);
+      --text:#e8f0e5;--text2:#8aa885;--text3:#566e52;
+      --red:#f07070;--red-dim:rgba(240,112,112,0.12);
+      --amber:#f5c542;--amber-dim:rgba(245,197,66,0.13);
+      --radius:14px;--radius-sm:9px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    button,select,input,textarea{touch-action:manipulation}
+    [onclick]{cursor:pointer;touch-action:manipulation}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:-webkit-fill-available;padding-bottom:calc(env(safe-area-inset-bottom)+90px)}
+
+    /* TAB BAR */
+    .tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border2);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100}
+    .tab-icon{font-size:20px;line-height:1}
+    .tab-label{font-size:10px;font-weight:500;letter-spacing:0.03em;color:var(--text3)}
+    .tab.active .tab-label{color:var(--accent)}
+    .tab.active .tab-icon{filter:drop-shadow(0 0 6px rgba(62,207,122,0.5))}
+
+    /* PAGES */
+    .page{display:none}.page.active{display:block}
+    .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;cursor:pointer;gap:4px;transition:color 0.15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .chip{padding:9px 15px;border-radius:22px;font-size:13px;font-weight:500;border:1px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;transition:all 0.12s;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+    /* HEADER */
+    .header{padding:56px 20px 16px;padding-top:max(56px,calc(env(safe-area-inset-top)+20px));background:var(--bg2);border-bottom:1px solid var(--border)}
+    .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .logo{display:flex;align-items:center;gap:9px}
+    .logo-dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+    .logo-text{font-size:17px;font-weight:600;color:var(--text);letter-spacing:-0.3px}
+    .header-date{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace}
+    .stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+    .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 10px}
+    .stat-label{font-size:10px;color:var(--text3);letter-spacing:0.05em;text-transform:uppercase;margin-bottom:3px}
+    .stat-val{font-size:18px;font-weight:600;color:var(--text);font-family:'DM Mono',monospace;line-height:1}
+    .stat-unit{font-size:10px;color:var(--text2);font-weight:400}
+
+    /* SECTIONS */
+    .section{padding:20px;border-bottom:1px solid var(--border)}
+    .section-title{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+    .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+    /* FIELDS */
+    .field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+    .field-label{font-size:11px;color:var(--text2);margin-bottom:6px;font-weight:500;letter-spacing:0.02em}
+    input[type="text"],input[type="number"],textarea,select{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:16px;padding:13px 14px;outline:none;transition:border-color 0.15s,background 0.15s;-webkit-appearance:none;appearance:none}
+    textarea{resize:none;line-height:1.6;min-height:90px}
+    select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238aa885' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+    select option{background:#1e2d1a;color:#e8f0e5}
+    input::placeholder,textarea::placeholder{color:var(--text3)}
+    input:focus,textarea:focus,select:focus{border-color:var(--accent);background:var(--surface2)}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+    /* COUNTER */
+    .counter-row{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);height:52px}
+    .counter-btn{background:none;border:none;color:var(--text2);font-size:28px;min-width:52px;width:52px;height:52px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.12s,color 0.12s;-webkit-appearance:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:var(--radius-sm)}
+    .counter-btn:active{background:var(--accent-dim2);color:var(--accent)}
+    .counter-val{flex:1;text-align:center;font-size:20px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text)}
+
+    /* CHIPS */
+    .chip-group{display:flex;flex-wrap:wrap;gap:8px}
+    .chip.sel-green{background:var(--accent-dim2);border-color:var(--accent);color:var(--accent)}
+    .chip.sel-red{background:var(--red-dim);border-color:var(--red);color:var(--red)}
+    .chip.sel-amber{background:var(--amber-dim);border-color:var(--amber);color:var(--amber)}
+
+    /* SLIDE PANEL */
+    .slide-panel{overflow:hidden;max-height:0;transition:max-height 0.28s ease}
+    .slide-panel.open{max-height:600px}
+
+    /* LF unit */
+    .lf-wrap{position:relative}
+    .lf-unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text3);pointer-events:none}
+
+    /* PREVIEW BOXES */
+    .preview-box{background:var(--accent-dim);border:1px solid rgba(62,207,122,0.2);border-radius:var(--radius-sm);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+    .preview-box.dim{background:rgba(62,207,122,0.07);border-color:rgba(62,207,122,0.13)}
+    .preview-box.amber{background:var(--amber-dim);border-color:rgba(245,197,66,0.25)}
+    .preview-label{font-size:10px;color:var(--text2);letter-spacing:0.03em;text-transform:uppercase}
+    .preview-val{font-size:17px;font-weight:600;color:var(--accent);font-family:'DM Mono',monospace}
+    .preview-val.amber{color:var(--amber)}
+
+    /* BUTTONS */
+    .btn-log{width:100%;padding:15px;background:var(--accent);color:#0a1a0e;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;border:none;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity 0.15s,transform 0.1s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .btn-log:active{transform:scale(0.98);opacity:0.85}
+    .btn-log:disabled{background:var(--surface2);color:var(--text3);cursor:default}
+    .btn-save-job{width:100%;padding:15px;background:var(--accent);color:#0a1a0e;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;border:none;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 20px 20px;width:calc(100% - 40px)}
+    .btn-save-job:active{transform:scale(0.98);opacity:0.85}
+
+    /* ENTRY LIST */
+    .list-header-row{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 10px}
+    .list-header-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3)}
+    .export-btns{display:flex;gap:6px}
+    .btn-export{display:flex;align-items:center;gap:4px;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--accent);background:var(--accent-dim);border:1px solid rgba(62,207,122,0.2);border-radius:6px;padding:6px 11px;cursor:pointer;transition:background 0.12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .btn-export:active{background:var(--accent-dim2)}
+    .btn-export.pdf{color:var(--amber);background:var(--amber-dim);border-color:rgba(245,197,66,0.25)}
+
+    .entry{display:flex;align-items:flex-start;padding:13px 20px;border-bottom:1px solid var(--border);gap:10px;animation:slideIn 0.18s ease}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+    .entry-num{width:30px;height:30px;border-radius:7px;background:var(--surface2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text2);font-family:'DM Mono',monospace;flex-shrink:0;margin-top:2px}
+    .entry-info{flex:1;min-width:0}
+    .entry-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .entry-meta{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px}
+    .entry-removal{font-size:11px;color:var(--amber);margin-top:3px}
+    .entry-nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:8px}
+    .entry-num-box{background:var(--surface2);border-radius:6px;padding:5px 8px;text-align:center}
+    .entry-num-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em}
+    .entry-num-val{font-size:13px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text)}
+    .entry-num-val.green{color:var(--accent)}
+    .btn-del{background:none;border:none;padding:8px;cursor:pointer;color:var(--text3);border-radius:6px;flex-shrink:0;margin-top:2px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .btn-del:active{color:var(--red)}
+
+    .empty{padding:36px 20px;text-align:center;color:var(--text3);font-size:14px;line-height:1.6}
+    .empty-icon{font-size:32px;margin-bottom:10px;opacity:0.4}
+
+    /* JOBS LIST */
+    .job-card{margin:0 16px 12px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:16px;cursor:pointer;transition:border-color 0.15s,background 0.15s;position:relative}
+    .job-card:active{background:var(--surface2);border-color:var(--accent)}
+    .job-card-name{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+    .job-card-date{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:10px}
+    .job-card-stats{display:flex;gap:12px;flex-wrap:wrap}
+    .job-card-stat{font-size:12px;color:var(--text2)}
+    .job-card-stat span{color:var(--accent);font-weight:600;font-family:'DM Mono',monospace}
+    .job-card-actions{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+    .btn-job-action{flex:1;padding:11px 9px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all 0.12s;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .btn-job-action:active{background:var(--surface2)}
+    .btn-job-action.red{color:var(--red);border-color:rgba(240,112,112,0.25)}
+    .btn-job-action.red:active{background:var(--red-dim)}
+    .btn-job-action.green{color:var(--accent);border-color:rgba(62,207,122,0.25)}
+    .btn-job-action.green:active{background:var(--accent-dim)}
+
+    .jobs-header{padding:max(56px,calc(env(safe-area-inset-top)+20px)) 20px 16px;background:var(--bg2);border-bottom:1px solid var(--border);margin-bottom:16px}
+    .jobs-title{font-size:22px;font-weight:600;color:var(--text);margin-bottom:2px}
+    .jobs-sub{font-size:13px;color:var(--text3)}
+    .new-job-btn{margin:0 16px 16px;width:calc(100% - 32px);padding:14px;background:var(--accent-dim2);color:var(--accent);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;border:1px solid rgba(62,207,122,0.3);border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+    .new-job-btn:active{background:var(--accent);color:#0a1a0e}
+
+    /* MODAL OVERLAY for viewing saved job */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;overflow-y:auto}
+    .modal-overlay.open{display:block}
+    .modal{background:var(--bg);margin:20px 12px calc(env(safe-area-inset-bottom)+20px);border-radius:var(--radius);border:1px solid var(--border2);overflow:hidden}
+    .modal-header{background:var(--bg2);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+    .modal-title{font-size:16px;font-weight:600;color:var(--text)}
+    .btn-modal-close{background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;padding:4px 8px;border-radius:6px}
+    .modal-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+    .modal-section-title{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+    .modal-kv{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+    .modal-k{font-size:12px;color:var(--text3)}
+    .modal-v{font-size:13px;font-weight:500;color:var(--text);text-align:right;max-width:60%}
+    .modal-entry{padding:10px 0;border-bottom:1px solid var(--border)}
+    .modal-entry:last-child{border-bottom:none}
+    .modal-entry-name{font-size:13px;font-weight:600;color:var(--text)}
+    .modal-entry-dim{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:1px}
+    .modal-entry-nums{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
+    .modal-entry-num{font-size:11px;color:var(--text2)}
+    .modal-entry-num span{color:var(--accent);font-family:'DM Mono',monospace;font-weight:600}
+    .modal-export-btns{display:flex;gap:8px;padding:16px 20px}
+    .modal-export-btns .btn-export{flex:1;justify-content:center}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:calc(env(safe-area-inset-bottom)+72px);left:50%;transform:translateX(-50%) translateY(70px);background:var(--accent);color:#0a1a0e;font-weight:600;font-size:13px;padding:10px 22px;border-radius:22px;transition:transform 0.28s cubic-bezier(.34,1.56,.64,1),opacity 0.25s;opacity:0;pointer-events:none;white-space:nowrap;z-index:999}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ PAGE: NEW JOB ══════════════ -->
+<div class="page active" id="page-new">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="logo"><div class="logo-dot"></div><div class="logo-text">MeasureLog</div></div>
+      <div class="header-date" id="hdr-date"></div>
+    </div>
+    <div class="stats" style="grid-template-columns:1fr 1fr">
+      <div class="stat"><div class="stat-label">Rooms</div><div class="stat-val" id="s-rooms">0</div></div>
+      <div class="stat"><div class="stat-label">Stairs</div><div class="stat-val" id="s-stairs">0</div></div>
+    </div>
+    <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:6px">
+      <div class="stat" style="border-color:rgba(62,207,122,0.25)"><div class="stat-label" style="color:var(--accent)">🧶 Carpet ft²</div><div class="stat-val" id="s-carpet">0</div><div style="font-size:9px;color:var(--text3);margin-top:2px">yd²: <span id="s-carpet-yds">0</span> · +10%: <span id="s-carpet-waste">0</span></div></div>
+      <div class="stat" style="border-color:rgba(245,197,66,0.25)"><div class="stat-label" style="color:var(--amber)">🪵 Hard ft²</div><div class="stat-val" id="s-hard">0</div><div style="font-size:9px;color:var(--text3);margin-top:2px">+10%: <span id="s-hard-waste">0</span></div></div>
+    </div>
+  </div>
+
+  <!-- JOB INFO -->
+  <div class="section">
+    <div class="section-title">Job info</div>
+    <div class="field">
+      <div class="field-label">Job name</div>
+      <input type="text" id="f-job" placeholder="e.g. Smith residence — 123 Main St" autocomplete="off" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><div class="field-label">Stair count</div>
+        <div class="counter-row"><button class="counter-btn" onclick="adj('stairs',-1)">−</button><div class="counter-val" id="v-stairs">0</div><button class="counter-btn" onclick="adj('stairs',1)">+</button></div>
+      </div>
+      <div class="field"><div class="field-label">Stair noses</div>
+        <div class="counter-row"><button class="counter-btn" onclick="adj('noses',-1)">−</button><div class="counter-val" id="v-noses">0</div><button class="counter-btn" onclick="adj('noses',1)">+</button></div>
+      </div>
+      <div class="field"><div class="field-label">Landings</div>
+        <div class="counter-row"><button class="counter-btn" onclick="adj('landings',-1)">−</button><div class="counter-val" id="v-landings">0</div><button class="counter-btn" onclick="adj('landings',1)">+</button></div>
+      </div>
+      <div class="field"><div class="field-label">Transitions</div>
+        <div class="counter-row"><button class="counter-btn" onclick="adj('transitions',-1)">−</button><div class="counter-val" id="v-transitions">0</div><button class="counter-btn" onclick="adj('transitions',1)">+</button></div>
+      </div>
+    </div>
+
+    <!-- STAIR DETAILS -->
+    <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px;margin-top:4px">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px">Stair details</div>
+      <div class="two-col">
+        <div class="field">
+          <div class="field-label">Stair width (inches)</div>
+          <div class="lf-wrap">
+            <input type="number" id="f-stair-width" placeholder="e.g. 36" min="0" step="0.5" inputmode="decimal" style="padding-right:36px" oninput="updateStairCalc()" />
+            <span class="lf-unit">in</span>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Stair material</div>
+          <select id="f-stair-material" onchange="updateStairCalc()">
+            <option value="">— select —</option>
+            <option value="carpet">Carpet</option>
+            <option value="hard">Hard surface</option>
+          </select>
+        </div>
+      </div>
+      <div class="three-col" style="margin-bottom:12px">
+        <div id="box-carpet" class="preview-box dim" style="margin:0">
+          <div class="preview-label">Carpet (yd²)</div>
+          <div class="preview-val" id="stair-carpet">—</div>
+        </div>
+        <div id="box-hard" class="preview-box dim" style="margin:0">
+          <div class="preview-label">Hard surface (ft²)</div>
+          <div class="preview-val" id="stair-hard">—</div>
+        </div>
+        <div id="box-hard-waste" class="preview-box dim" style="margin:0">
+          <div class="preview-label">Hard +10%</div>
+          <div class="preview-val" id="stair-hard-waste">—</div>
+        </div>
+      </div>
+      <div class="field" style="margin:0">
+        <div class="field-label">Stair notes</div>
+        <textarea id="f-stair-notes" placeholder="e.g. Bullnose needed, existing carpet removal, special conditions…" style="min-height:70px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- CASING -->
+  <div class="section">
+    <div class="section-title">Casing</div>
+    <div class="field">
+      <div class="field-label">Install type</div>
+      <select id="f-casing-type">
+        <option value="">— select —</option>
+        <option value="New install">New install</option>
+        <option value="Remove &amp; reinstall existing">Remove &amp; reinstall existing</option>
+        <option value="No casing">No casing</option>
+      </select>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Auto-calculated from room perimeters</div>
+      <div class="three-col">
+        <div class="preview-box" style="margin:0"><div class="preview-label">Perimeter LF</div><div class="preview-val" id="casing-lf-display">0 LF</div></div>
+        <div class="preview-box amber" style="margin:0"><div class="preview-label">+10% waste</div><div class="preview-val amber" id="casing-waste-display">0 LF</div></div>
+        <div class="preview-box dim" style="margin:0"><div class="preview-label">Rooms</div><div class="preview-val" id="casing-rooms-display" style="font-size:14px">0</div></div>
+      </div>
+    </div>
+    <div class="field" style="margin:0">
+      <div class="field-label">Manual adjustment (optional ± LF)</div>
+      <div class="lf-wrap">
+        <input type="number" id="f-casing-adj" placeholder="0" step="1" inputmode="decimal" style="padding-right:40px" oninput="updateCasingPreview()" />
+        <span class="lf-unit">LF</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMOVAL -->
+  <div class="section">
+    <div class="section-title">Removal</div>
+    <div class="field">
+      <div class="field-label">Is removal needed?</div>
+      <div class="chip-group">
+        <div class="chip" id="rem-yes" onclick="setRemoval('Yes')">Yes</div>
+        <div class="chip" id="rem-no" onclick="setRemoval('No')">No</div>
+      </div>
+    </div>
+    <div class="slide-panel" id="removal-panel">
+      <div style="height:14px"></div>
+      <div class="field">
+        <div class="field-label">Job-wide materials — select all that apply</div>
+        <div class="chip-group" id="material-chips">
+          <div class="chip" onclick="toggleChip(this,'materials','sel-amber')" data-val="Tile">Tile</div>
+          <div class="chip" onclick="toggleChip(this,'materials','sel-amber')" data-val="Carpet">Carpet</div>
+          <div class="chip" onclick="toggleChip(this,'materials','sel-amber')" data-val="Hardwood">Hardwood</div>
+          <div class="chip" onclick="toggleChip(this,'materials','sel-amber')" data-val="Floating floor">Floating floor</div>
+          <div class="chip" onclick="toggleChip(this,'materials','sel-amber')" data-val="Glue down">Glue down</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEMS TO MOVE -->
+  <div class="section">
+    <div class="section-title">Items to move</div>
+    <div class="field-label" style="margin-bottom:10px">Select all that apply</div>
+    <div class="chip-group">
+      <div class="chip" onclick="toggleChip(this,'moveItems','sel-green')" data-val="Appliances">Appliances</div>
+      <div class="chip" onclick="toggleChip(this,'moveItems','sel-green')" data-val="Washer / Dryer">Washer / Dryer</div>
+      <div class="chip" onclick="toggleChip(this,'moveItems','sel-green')" data-val="Toilet">Toilet</div>
+      <div class="chip" onclick="toggleChip(this,'moveItems','sel-green')" data-val="Sink">Sink</div>
+      <div class="chip" onclick="toggleChip(this,'moveItems','sel-green')" data-val="Furniture">Furniture</div>
+      <div class="chip" onclick="toggleChip(this,'moveItems','sel-green')" data-val="Equipment">Equipment</div>
+    </div>
+  </div>
+
+  <!-- ADD AREA -->
+  <div class="section">
+    <div class="section-title">Add area</div>
+    <div class="two-col">
+      <div class="field">
+        <div class="field-label">Area name</div>
+        <input type="text" id="f-area" placeholder="e.g. Master bedroom" autocomplete="off" />
+      </div>
+      <div class="field">
+        <div class="field-label">Floor</div>
+        <select id="f-floor">
+          <option value="">— select —</option>
+          <option value="Basement">Basement</option>
+          <option value="1st floor">1st floor</option>
+          <option value="2nd floor">2nd floor</option>
+          <option value="3rd floor">3rd floor</option>
+          <option value="4th floor">4th floor</option>
+          <option value="Attic">Attic</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">Material type</div>
+      <div class="chip-group" id="area-mat-chips">
+        <div class="chip" id="amat-carpet" onclick="setAreaMat('carpet')">🧶 Carpet</div>
+        <div class="chip" id="amat-hard" onclick="setAreaMat('hard')">🪵 Hard surface</div>
+      </div>
+    </div>
+    <div class="two-col" style="margin-bottom:10px">
+      <div class="field" style="margin:0">
+        <div class="field-label">Length (ft)</div>
+        <input type="number" id="f-len" placeholder="0.0" min="0" step="0.1" inputmode="decimal" oninput="updatePreview()" />
+      </div>
+      <div class="field" style="margin:0">
+        <div class="field-label">Width (ft)</div>
+        <input type="number" id="f-wid" placeholder="0.0" min="0" step="0.1" inputmode="decimal" oninput="updatePreview()" />
+      </div>
+    </div>
+    <div class="three-col" style="margin-bottom:14px">
+      <div class="preview-box" id="prev-box-sqft"><div class="preview-label">Sq ft</div><div class="preview-val" id="prev-sqft">—</div></div>
+      <div class="preview-box dim"><div class="preview-label">+10% waste</div><div class="preview-val" id="prev-waste">—</div></div>
+      <div class="preview-box dim" id="prev-box-yards"><div class="preview-label" id="prev-yards-label">Sq yards</div><div class="preview-val" id="prev-yards">—</div></div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px;margin-bottom:12px">
+      <div class="field-label" style="margin-bottom:10px">Removal for this room (optional)</div>
+      <div class="two-col">
+        <div class="field" style="margin:0">
+          <div class="field-label">Removal sq ft</div>
+          <div class="lf-wrap">
+            <input type="number" id="f-rem-sqft" placeholder="0" min="0" step="0.1" inputmode="decimal" style="padding-right:46px" />
+            <span class="lf-unit">ft²</span>
+          </div>
+        </div>
+        <div class="field" style="margin:0">
+          <div class="field-label">Material</div>
+          <select id="f-rem-material">
+            <option value="">— none —</option>
+            <option value="Tile">Tile</option>
+            <option value="Carpet">Carpet</option>
+            <option value="Hardwood">Hardwood</option>
+            <option value="Floating floor">Floating floor</option>
+            <option value="Glue down">Glue down</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button class="btn-log" id="btn-add" onclick="addEntry()" disabled>+ Log area</button>
+  </div>
+
+  <!-- NOTES -->
+  <div class="section">
+    <div class="section-title">Notes</div>
+    <textarea id="f-notes" placeholder="Special conditions, subfloor issues, customer requests…"></textarea>
+  </div>
+
+  <!-- LOGGED AREAS -->
+  <div class="list-header-row">
+    <div class="list-header-label">Logged areas</div>
+    <div class="export-btns">
+      <button class="btn-export" onclick="exportCSV(currentJob)">↓ CSV</button>
+      <button class="btn-export pdf" onclick="exportPDF(currentJob)">↓ PDF</button>
+    </div>
+  </div>
+  <div id="entry-list">
+    <div class="empty"><div class="empty-icon">📐</div>No areas logged yet.<br>Add one above to get started.</div>
+  </div>
+
+  <!-- SAVE JOB -->
+  <div style="padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom) + 64px)">
+    <button class="btn-log" onclick="saveJob()" style="background:var(--surface2);color:var(--accent);border:1px solid rgba(62,207,122,0.3)">💾 Save job to history</button>
+  </div>
+
+</div><!-- end page-new -->
+
+
+<!-- ══════════════ PAGE: JOBS ══════════════ -->
+<div class="page" id="page-jobs">
+  <div class="jobs-header">
+    <div class="jobs-title">Job history</div>
+    <div class="jobs-sub" id="jobs-count-label">No saved jobs yet</div>
+  </div>
+  <button class="new-job-btn" onclick="newJob()">+ Start new job</button>
+  <div id="jobs-list">
+    <div class="empty"><div class="empty-icon">📁</div>Saved jobs will appear here.<br>Fill in a job and tap "Save job to history".</div>
+  </div>
+</div>
+
+
+<!-- ══════════════ TAB BAR ══════════════ -->
+<div class="tabbar">
+  <div class="tab active" id="tab-new" onclick="switchTab('new')">
+    <div class="tab-icon">📐</div>
+    <div class="tab-label">New job</div>
+  </div>
+  <div class="tab" id="tab-jobs" onclick="switchTab('jobs')">
+    <div class="tab-icon">📁</div>
+    <div class="tab-label">Jobs</div>
+  </div>
+</div>
+
+<!-- JOB DETAIL MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-job-name">—</div>
+      <button class="btn-modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+    <div class="modal-export-btns">
+      <button class="btn-export" onclick="exportCSV(modalJob)">↓ CSV</button>
+      <button class="btn-export pdf" onclick="exportPDF(modalJob)">↓ PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ── STATE ── */
+  var entries = [];
+  var counters = {stairs:0,noses:0,landings:0,transitions:0};
+  var removalAnswer = '';
+  var selectedSets = {materials:[],moveItems:[]};
+  var savedJobs = [];
+  var modalJob = null;
+  var currentJob = null; // live reference updated on render
+
+  document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+
+  /* ── LOAD SAVED JOBS ── */
+  try { savedJobs = JSON.parse(localStorage.getItem('measurelog-jobs') || '[]'); } catch(e){ savedJobs=[]; }
+  renderJobsList();
+
+  /* ── TABS ── */
+  function switchTab(name){
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+    document.getElementById('page-'+name).classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+    if(name==='jobs') renderJobsList();
+  }
+
+  /* ── COUNTERS ── */
+  function adj(k,d){
+    counters[k]=Math.max(0,counters[k]+d);
+    document.getElementById('v-'+k).textContent=counters[k];
+    if(k==='stairs'){document.getElementById('s-stairs').textContent=counters[k];updateStairCalc();}
+  }
+
+  function updateStairCalc(){
+    var count=counters.stairs;
+    var mat=document.getElementById('f-stair-material').value;
+    // Reset box styles
+    document.getElementById('box-carpet').className='preview-box '+(mat==='carpet'?'':'dim');
+    document.getElementById('box-hard').className='preview-box '+(mat==='hard'?'':'dim');
+    document.getElementById('box-hard-waste').className='preview-box '+(mat==='hard'?'amber':'dim');
+    if(mat==='carpet'){
+      document.getElementById('stair-carpet').style.color='var(--accent)';
+      document.getElementById('stair-hard').style.color='var(--text3)';
+      document.getElementById('stair-hard-waste').style.color='var(--text3)';
+    } else if(mat==='hard'){
+      document.getElementById('stair-carpet').style.color='var(--text3)';
+      document.getElementById('stair-hard').style.color='var(--accent)';
+      document.getElementById('stair-hard-waste').style.color='var(--amber)';
+    } else {
+      ['stair-carpet','stair-hard','stair-hard-waste'].forEach(function(id){document.getElementById(id).style.color='';});
+    }
+    if(count>0){
+      document.getElementById('stair-carpet').textContent=count.toFixed(1)+' yd²';
+      document.getElementById('stair-hard').textContent=(count*2).toFixed(1)+' ft²';
+      document.getElementById('stair-hard-waste').textContent=(count*2*1.1).toFixed(1)+' ft²';
+    } else {
+      document.getElementById('stair-carpet').textContent='—';
+      document.getElementById('stair-hard').textContent='—';
+      document.getElementById('stair-hard-waste').textContent='—';
+    }
+  }
+
+  /* ── CASING ── */
+  function updateCasingPreview(){
+    var autoLF=entries.reduce(function(s,e){return s+(2*e.len+2*e.wid);},0);
+    var adj=parseFloat(document.getElementById('f-casing-adj').value)||0;
+    var totalLF=Math.max(0,autoLF+adj);
+    document.getElementById('casing-lf-display').textContent=totalLF.toFixed(1)+' LF';
+    document.getElementById('casing-waste-display').textContent=(totalLF*1.1).toFixed(1)+' LF';
+    document.getElementById('casing-rooms-display').textContent=entries.length;
+  }
+
+  /* ── REMOVAL ── */
+  function setRemoval(val){
+    removalAnswer=val;
+    document.getElementById('rem-yes').className='chip'+(val==='Yes'?' sel-green':'');
+    document.getElementById('rem-no').className='chip'+(val==='No'?' sel-red':'');
+    var panel=document.getElementById('removal-panel');
+    if(val==='Yes'){panel.classList.add('open');}
+    else{panel.classList.remove('open');selectedSets.materials=[];document.querySelectorAll('#material-chips .chip').forEach(function(c){c.className='chip';});}
+  }
+
+  /* ── CHIPS ── */
+  function toggleChip(el,setKey,activeClass){
+    var val=el.dataset.val;
+    var arr=selectedSets[setKey];
+    var idx=arr.indexOf(val);
+    if(idx>-1){arr.splice(idx,1);el.className='chip';}
+    else{arr.push(val);el.className='chip '+activeClass;}
+  }
+
+  /* ── PREVIEW ── */
+  var currentAreaMat = '';
+
+  function setAreaMat(val){
+    currentAreaMat=val;
+    document.getElementById('amat-carpet').className='chip'+(val==='carpet'?' sel-green':'');
+    document.getElementById('amat-hard').className='chip'+(val==='hard'?' sel-amber':'');
+    // Update yards label
+    document.getElementById('prev-yards-label').textContent = val==='carpet' ? 'Sq yards (carpet)' : val==='hard' ? 'Sq yards' : 'Sq yards';
+    updatePreview();
+  }
+    var l=parseFloat(document.getElementById('f-len').value);
+    var w=parseFloat(document.getElementById('f-wid').value);
+    var a=document.getElementById('f-area').value.trim();
+    if(!isNaN(l)&&!isNaN(w)&&l>0&&w>0){
+      var sq=parseFloat((l*w).toFixed(2));
+      document.getElementById('prev-sqft').textContent=sq.toLocaleString('en-US',{maximumFractionDigits:2})+' ft²';
+      document.getElementById('prev-waste').textContent=(sq*1.1).toFixed(2)+' ft²';
+      document.getElementById('prev-yards').textContent=(sq/9).toFixed(2)+' yd²';
+      document.getElementById('btn-add').disabled=!a;
+    } else {
+      document.getElementById('prev-sqft').textContent='—';
+      document.getElementById('prev-waste').textContent='—';
+      document.getElementById('prev-yards').textContent='—';
+      document.getElementById('btn-add').disabled=true;
+    }
+  }
+  document.getElementById('f-area').addEventListener('input',updatePreview);
+  document.getElementById('f-area').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('f-len').focus();});
+  document.getElementById('f-len').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('f-wid').focus();});
+  document.getElementById('f-wid').addEventListener('keydown',function(e){if(e.key==='Enter')addEntry();});
+
+  /* ── ADD ENTRY ── */
+  function addEntry(){
+    var area=document.getElementById('f-area').value.trim();
+    var floor=document.getElementById('f-floor').value;
+    var l=parseFloat(document.getElementById('f-len').value);
+    var w=parseFloat(document.getElementById('f-wid').value);
+    var remSqft=parseFloat(document.getElementById('f-rem-sqft').value);
+    var remMat=document.getElementById('f-rem-material').value;
+    if(!area||isNaN(l)||isNaN(w)||l<=0||w<=0)return;
+    var sqft=parseFloat((l*w).toFixed(2));
+    entries.push({id:Date.now(),area:area,floor:floor,len:l,wid:w,sqft:sqft,areaMat:currentAreaMat,
+      remSqft:(isNaN(remSqft)||remSqft<=0)?0:parseFloat(remSqft.toFixed(2)),remMat:remMat});
+    document.getElementById('f-area').value='';
+    document.getElementById('f-floor').value='';
+    document.getElementById('f-len').value='';
+    document.getElementById('f-wid').value='';
+    document.getElementById('f-rem-sqft').value='';
+    document.getElementById('f-rem-material').value='';
+    currentAreaMat='';
+    document.getElementById('amat-carpet').className='chip';
+    document.getElementById('amat-hard').className='chip';
+    document.getElementById('prev-sqft').textContent='—';
+    document.getElementById('prev-waste').textContent='—';
+    document.getElementById('prev-yards').textContent='—';
+    document.getElementById('btn-add').disabled=true;
+    document.getElementById('f-area').focus();
+    render();
+    showToast(area+' logged ✓');
+  }
+
+  function deleteEntry(id){entries=entries.filter(function(e){return e.id!==id;});render();}
+
+  /* ── RENDER ── */
+  function render(){
+    updateCasingPreview();
+    var total=entries.reduce(function(s,e){return s+e.sqft;},0);
+    var carpetTotal=entries.filter(function(e){return e.areaMat==='carpet';}).reduce(function(s,e){return s+e.sqft;},0);
+    var hardTotal=entries.filter(function(e){return e.areaMat==='hard';}).reduce(function(s,e){return s+e.sqft;},0);
+    document.getElementById('s-rooms').textContent=entries.length;
+    document.getElementById('s-carpet').textContent=carpetTotal.toLocaleString('en-US',{maximumFractionDigits:2});
+    document.getElementById('s-carpet-yds').textContent=(carpetTotal/9).toFixed(2);
+    document.getElementById('s-carpet-waste').textContent=(carpetTotal*1.1).toFixed(2)+' ft²';
+    document.getElementById('s-hard').textContent=hardTotal.toLocaleString('en-US',{maximumFractionDigits:2});
+    document.getElementById('s-hard-waste').textContent=(hardTotal*1.1).toFixed(2)+' ft²';
+    var list=document.getElementById('entry-list');
+    if(!entries.length){
+      list.innerHTML='<div class="empty"><div class="empty-icon">📐</div>No areas logged yet.<br>Add one above to get started.</div>';
+      currentJob=null;return;
+    }
+    list.innerHTML=entries.map(function(e,i){
+      var w2=parseFloat((e.sqft*1.1).toFixed(2));
+      var y2=parseFloat((e.sqft/9).toFixed(2));
+      var matBadge=e.areaMat==='carpet'?'<span style="font-size:10px;background:var(--accent-dim);border:1px solid rgba(62,207,122,0.25);border-radius:8px;padding:1px 7px;color:var(--accent);margin-left:5px">🧶 Carpet</span>':e.areaMat==='hard'?'<span style="font-size:10px;background:var(--amber-dim);border:1px solid rgba(245,197,66,0.25);border-radius:8px;padding:1px 7px;color:var(--amber);margin-left:5px">🪵 Hard</span>':'';
+      var floorBadge=e.floor?'<span style="font-size:10px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:1px 7px;color:var(--text2);margin-left:5px">'+e.floor+'</span>':'';
+      var remLine=e.remSqft>0?'<div class="entry-removal">Removal: '+e.remSqft+' ft²'+(e.remMat?' — '+e.remMat:'')+'</div>':'';
+      return '<div class="entry">'
+        +'<div class="entry-num">'+(i+1)+'</div>'
+        +'<div class="entry-info">'
+        +'<div class="entry-name">'+e.area+matBadge+floorBadge+'</div>'
+        +'<div class="entry-meta">'+e.len+' × '+e.wid+' ft</div>'
+        +remLine
+        +'<div class="entry-nums">'
+        +'<div class="entry-num-box"><div class="entry-num-lbl">Sq ft</div><div class="entry-num-val green">'+e.sqft.toLocaleString('en-US',{maximumFractionDigits:2})+'</div></div>'
+        +'<div class="entry-num-box"><div class="entry-num-lbl">+10%</div><div class="entry-num-val">'+w2.toLocaleString('en-US',{maximumFractionDigits:2})+'</div></div>'
+        +'<div class="entry-num-box"><div class="entry-num-lbl">Sq yd</div><div class="entry-num-val">'+y2.toLocaleString('en-US',{maximumFractionDigits:2})+'</div></div>'
+        +'</div></div>'
+        +'<button class="btn-del" onclick="deleteEntry('+e.id+')" aria-label="Remove">✕</button>'
+        +'</div>';
+    }).join('');
+    currentJob=snapshotJob();
+  }
+
+  /* ── SNAPSHOT current form state into a job object ── */
+  function snapshotJob(){
+    var autoLF=entries.reduce(function(s,e){return s+(2*e.len+2*e.wid);},0);
+    var adj=parseFloat(document.getElementById('f-casing-adj').value)||0;
+    var casingLF=Math.max(0,autoLF+adj).toFixed(1);
+    return {
+      id: Date.now(),
+      name: document.getElementById('f-job').value.trim()||'Untitled job',
+      date: new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}),
+      dateISO: new Date().toISOString().slice(0,10),
+      entries: JSON.parse(JSON.stringify(entries)),
+      counters: JSON.parse(JSON.stringify(counters)),
+      removalAnswer: removalAnswer,
+      materials: selectedSets.materials.slice(),
+      moveItems: selectedSets.moveItems.slice(),
+      casingLF: casingLF,
+      casingWaste: (parseFloat(casingLF)*1.1).toFixed(1),
+      casingType: document.getElementById('f-casing-type').value||'—',
+      stairWidth: document.getElementById('f-stair-width').value||'',
+      stairMaterial: document.getElementById('f-stair-material').value||'',
+      stairNotes: document.getElementById('f-stair-notes').value.trim(),
+      notes: document.getElementById('f-notes').value.trim()
+    };
+  }
+
+  /* ── SAVE JOB ── */
+  function saveJob(){
+    if(!entries.length){showToast('Add at least one area first');return;}
+    var job=snapshotJob();
+    // Replace if same name exists, else push
+    var idx=savedJobs.findIndex(function(j){return j.name===job.name;});
+    if(idx>-1){savedJobs[idx]=job;}else{savedJobs.unshift(job);}
+    try{localStorage.setItem('measurelog-jobs',JSON.stringify(savedJobs));}catch(e){}
+    renderJobsList();
+    showToast('Job saved ✓');
+  }
+
+  /* ── NEW JOB ── */
+  function newJob(){
+    entries=[];
+    counters={stairs:0,noses:0,landings:0,transitions:0};
+    removalAnswer='';
+    selectedSets={materials:[],moveItems:[]};
+    ['f-job','f-area','f-floor','f-len','f-wid','f-rem-sqft','f-casing-adj','f-notes','f-stair-width','f-stair-notes'].forEach(function(id){
+      var el=document.getElementById(id); if(el) el.value='';
+    });
+    document.getElementById('f-casing-type').value='';
+    document.getElementById('f-rem-material').value='';
+    currentAreaMat='';
+    document.getElementById('amat-carpet').className='chip';
+    document.getElementById('amat-hard').className='chip';
+    document.getElementById('f-stair-material').value='';
+    ['v-stairs','v-noses','v-landings','v-transitions'].forEach(function(id){document.getElementById(id).textContent='0';});
+    document.getElementById('s-stairs').textContent='0';
+    document.getElementById('rem-yes').className='chip';
+    document.getElementById('rem-no').className='chip';
+    document.getElementById('removal-panel').classList.remove('open');
+    document.querySelectorAll('#material-chips .chip').forEach(function(c){c.className='chip';});
+    document.querySelectorAll('.chip-group .chip').forEach(function(c){c.className='chip';});
+    render();
+    switchTab('new');
+  }
+
+  /* ── JOBS LIST ── */
+  function renderJobsList(){
+    var label=document.getElementById('jobs-count-label');
+    var list=document.getElementById('jobs-list');
+    if(!savedJobs.length){
+      label.textContent='No saved jobs yet';
+      list.innerHTML='<div class="empty"><div class="empty-icon">📁</div>Saved jobs will appear here.<br>Fill in a job and tap "Save job to history".</div>';
+      return;
+    }
+    label.textContent=savedJobs.length+' saved job'+(savedJobs.length===1?'':'s');
+    list.innerHTML=savedJobs.map(function(job,i){
+      var total=job.entries.reduce(function(s,e){return s+e.sqft;},0);
+      var waste=(total*1.1).toFixed(1);
+      return '<div class="job-card">'
+        +'<div class="job-card-name">'+job.name+'</div>'
+        +'<div class="job-card-date">'+job.date+'</div>'
+        +'<div class="job-card-stats">'
+        +'<div class="job-card-stat"><span>'+job.entries.length+'</span> rooms</div>'
+        +'<div class="job-card-stat"><span>'+total.toLocaleString('en-US',{maximumFractionDigits:1})+'</span> ft²</div>'
+        +'<div class="job-card-stat"><span>'+waste+'</span> ft² +10%</div>'
+        +'<div class="job-card-stat"><span>'+job.casingLF+'</span> LF casing</div>'
+        +'</div>'
+        +'<div class="job-card-actions">'
+        +'<button class="btn-job-action green" onclick="viewJob('+i+')">View / Export</button>'
+        +'<button class="btn-job-action" onclick="loadJob('+i+')">Load &amp; Edit</button>'
+        +'<button class="btn-job-action red" onclick="deleteJob('+i+')">Delete</button>'
+        +'</div>'
+        +'</div>';
+    }).join('');
+  }
+
+  /* ── VIEW JOB (modal) ── */
+  function viewJob(i){
+    modalJob=savedJobs[i];
+    document.getElementById('modal-job-name').textContent=modalJob.name;
+    var total=modalJob.entries.reduce(function(s,e){return s+e.sqft;},0);
+    var carpetTotal=modalJob.entries.filter(function(e){return e.areaMat==='carpet';}).reduce(function(s,e){return s+e.sqft;},0);
+    var hardTotal=modalJob.entries.filter(function(e){return e.areaMat==='hard';}).reduce(function(s,e){return s+e.sqft;},0);
+    var body=document.getElementById('modal-body');
+    body.innerHTML=
+      '<div class="modal-section">'
+      +'<div class="modal-section-title">Material totals</div>'
+      +'<div class="modal-kv"><div class="modal-k">🧶 Carpet</div><div class="modal-v" style="color:var(--accent)">'+carpetTotal.toFixed(2)+' ft²  ·  '+(carpetTotal/9).toFixed(2)+' yd²  ·  +10%: '+(carpetTotal*1.1).toFixed(2)+' ft²</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">🪵 Hard surface</div><div class="modal-v" style="color:var(--amber)">'+hardTotal.toFixed(2)+' ft²  ·  +10%: '+(hardTotal*1.1).toFixed(2)+' ft²</div></div>'
+      +'</div>'
+      +'<div class="modal-section">'
+      +'<div class="modal-section-title">Job info</div>'
+      +'<div class="modal-kv"><div class="modal-k">Date</div><div class="modal-v">'+modalJob.date+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Stairs</div><div class="modal-v">'+modalJob.counters.stairs+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Stair material</div><div class="modal-v">'+(modalJob.stairMaterial==='carpet'?'Carpet':modalJob.stairMaterial==='hard'?'Hard surface':'—')+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Stair width</div><div class="modal-v">'+(modalJob.stairWidth?modalJob.stairWidth+' in':'—')+'</div></div>'
+      +(modalJob.counters.stairs>0?'<div class="modal-kv"><div class="modal-k">Carpet (1 yd/stair)</div><div class="modal-v">'+modalJob.counters.stairs.toFixed(1)+' yd²</div></div>'
+        +'<div class="modal-kv"><div class="modal-k">Hard surface (2 ft²/stair)</div><div class="modal-v">'+(modalJob.counters.stairs*2).toFixed(1)+' ft² · +10%: '+(modalJob.counters.stairs*2*1.1).toFixed(1)+' ft²</div></div>':'')
+      +(modalJob.stairNotes?'<div class="modal-kv" style="flex-direction:column;align-items:flex-start;gap:3px"><div class="modal-k">Stair notes</div><div class="modal-v" style="max-width:100%;text-align:left;color:var(--text2)">'+modalJob.stairNotes+'</div></div>':'')
+      +'<div class="modal-kv"><div class="modal-k">Stair noses</div><div class="modal-v">'+modalJob.counters.noses+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Landings</div><div class="modal-v">'+modalJob.counters.landings+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Transitions</div><div class="modal-v">'+modalJob.counters.transitions+'</div></div>'
+      +'</div>'
+      +'<div class="modal-section">'
+      +'<div class="modal-section-title">Casing</div>'
+      +'<div class="modal-kv"><div class="modal-k">Perimeter LF</div><div class="modal-v">'+modalJob.casingLF+' LF</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">+10% waste</div><div class="modal-v">'+modalJob.casingWaste+' LF</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Install type</div><div class="modal-v">'+modalJob.casingType+'</div></div>'
+      +'</div>'
+      +'<div class="modal-section">'
+      +'<div class="modal-section-title">Removal</div>'
+      +'<div class="modal-kv"><div class="modal-k">Needed</div><div class="modal-v">'+(modalJob.removalAnswer||'—')+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Materials</div><div class="modal-v">'+(modalJob.materials.join(', ')||'—')+'</div></div>'
+      +'<div class="modal-kv"><div class="modal-k">Items to move</div><div class="modal-v">'+(modalJob.moveItems.join(', ')||'None')+'</div></div>'
+      +'</div>'
+      +'<div class="modal-section">'
+      +'<div class="modal-section-title">Measurements — '+modalJob.entries.length+' areas · '+total.toLocaleString('en-US',{maximumFractionDigits:2})+' ft² total</div>'
+      +modalJob.entries.map(function(e){
+        var w=(e.sqft*1.1).toFixed(2);var y=(e.sqft/9).toFixed(2);
+        return '<div class="modal-entry">'
+          +'<div class="modal-entry-name">'+e.area+(e.areaMat==='carpet'?' <span style="font-size:10px;color:var(--accent)">🧶 Carpet</span>':e.areaMat==='hard'?' <span style="font-size:10px;color:var(--amber)">🪵 Hard</span>':'')+(e.floor?' <span style="font-size:10px;color:var(--text3)">'+e.floor+'</span>':'')+'</div>'
+          +'<div class="modal-entry-dim">'+e.len+' × '+e.wid+' ft</div>'
+          +(e.remSqft>0?'<div style="font-size:11px;color:var(--amber);margin-top:2px">Removal: '+e.remSqft+' ft²'+(e.remMat?' — '+e.remMat:'')+'</div>':'')
+          +'<div class="modal-entry-nums">'
+          +'<div class="modal-entry-num">Sq ft <span>'+e.sqft+'</span></div>'
+          +'<div class="modal-entry-num">+10% <span>'+w+'</span></div>'
+          +'<div class="modal-entry-num">Yd² <span>'+y+'</span></div>'
+          +'</div></div>';
+      }).join('')
+      +'</div>'
+      +(modalJob.notes?'<div class="modal-section"><div class="modal-section-title">Notes</div><div style="font-size:13px;color:var(--text2);line-height:1.6">'+modalJob.notes+'</div></div>':'');
+    document.getElementById('modal-overlay').classList.add('open');
+  }
+
+  function closeModal(){document.getElementById('modal-overlay').classList.remove('open');modalJob=null;}
+
+  /* ── LOAD JOB INTO FORM ── */
+  function loadJob(i){
+    var job=savedJobs[i];
+    newJob();
+    entries=JSON.parse(JSON.stringify(job.entries));
+    counters=JSON.parse(JSON.stringify(job.counters));
+    removalAnswer=job.removalAnswer;
+    selectedSets.materials=job.materials.slice();
+    selectedSets.moveItems=job.moveItems.slice();
+    document.getElementById('f-job').value=job.name;
+    document.getElementById('f-casing-type').value=job.casingType==='—'?'':job.casingType;
+    document.getElementById('f-notes').value=job.notes||'';
+    document.getElementById('f-stair-width').value=job.stairWidth||'';
+    document.getElementById('f-stair-material').value=job.stairMaterial||'';
+    document.getElementById('f-stair-notes').value=job.stairNotes||'';
+    ['stairs','noses','landings','transitions'].forEach(function(k){
+      document.getElementById('v-'+k).textContent=counters[k];
+      if(k==='stairs') document.getElementById('s-stairs').textContent=counters[k];
+    });
+    if(removalAnswer){
+      document.getElementById('rem-'+removalAnswer.toLowerCase()).className='chip sel-'+(removalAnswer==='Yes'?'green':'red');
+      if(removalAnswer==='Yes') document.getElementById('removal-panel').classList.add('open');
+    }
+    document.querySelectorAll('#material-chips .chip').forEach(function(c){
+      if(selectedSets.materials.indexOf(c.dataset.val)>-1) c.className='chip sel-amber';
+    });
+    render();
+    updateStairCalc();
+    switchTab('new');
+    showToast(job.name+' loaded');
+  }
+
+  /* ── DELETE JOB ── */
+  function deleteJob(i){
+    if(!confirm('Delete "'+savedJobs[i].name+'"?')) return;
+    savedJobs.splice(i,1);
+    try{localStorage.setItem('measurelog-jobs',JSON.stringify(savedJobs));}catch(e){}
+    renderJobsList();
+    showToast('Job deleted');
+  }
+
+  /* ── CSV EXPORT ── */
+  function exportCSV(job){
+    if(!job){showToast('No job data to export');return;}
+    var total=job.entries.reduce(function(s,e){return s+e.sqft;},0);
+    var totalWaste=parseFloat((total*1.1).toFixed(2));
+    var totalYards=parseFloat((total/9).toFixed(2));
+    var carpetTotalCSV=job.entries.filter(function(e){return e.areaMat==='carpet';}).reduce(function(s,e){return s+e.sqft;},0);
+    var hardTotalCSV=job.entries.filter(function(e){return e.areaMat==='hard';}).reduce(function(s,e){return s+e.sqft;},0);
+    var rows=[];
+    rows.push('MEASURELOG — JOB REPORT');
+    rows.push('"Job Name","'+job.name+'"');
+    rows.push('"Date","'+job.date+'"');
+    rows.push('');
+    rows.push('MATERIAL TOTALS');
+    rows.push('"Material","Sq Ft","Sq Ft +10%","Sq Yards"');
+    rows.push('"Carpet",'+carpetTotalCSV.toFixed(2)+','+(carpetTotalCSV*1.1).toFixed(2)+','+(carpetTotalCSV/9).toFixed(2));
+    rows.push('"Hard surface",'+hardTotalCSV.toFixed(2)+','+(hardTotalCSV*1.1).toFixed(2)+',"N/A"');
+    rows.push('');
+    rows.push('COUNTS');
+    rows.push('"Stairs","Stair Material","Stair Width (in)","Carpet (yd²)","Hard Surface (ft²)","Hard +10% (ft²)","Stair Noses","Landings","Transitions"');
+    var stairMatLabel=job.stairMaterial==='carpet'?'Carpet':job.stairMaterial==='hard'?'Hard surface':'—';
+    var stairCarpet=job.counters.stairs;
+    var stairHard=job.counters.stairs*2;
+    rows.push([job.counters.stairs,'"'+stairMatLabel+'"',(job.stairWidth||'—'),stairCarpet.toFixed(1),stairHard.toFixed(1),(stairHard*1.1).toFixed(1),job.counters.noses,job.counters.landings,job.counters.transitions].join(','));
+    if(job.stairNotes) rows.push('"Stair notes","'+job.stairNotes.replace(/"/g,'""')+'"');
+    rows.push('');
+    rows.push('CASING');
+    rows.push('"Perimeter LF","LF +10% Waste","Install Type"');
+    rows.push('"'+job.casingLF+' LF","'+job.casingWaste+' LF","'+job.casingType+'"');
+    rows.push('');
+    rows.push('REMOVAL');
+    rows.push('"Removal Needed","Materials","Items to Move"');
+    rows.push('"'+(job.removalAnswer||'—')+'","'+(job.materials.join(', ')||'—')+'","'+(job.moveItems.join(', ')||'None')+'"');
+    rows.push('');
+    rows.push('MEASUREMENTS');
+    rows.push('"#","Area","Material","Floor","L (ft)","W (ft)","Sq Ft","Sq Ft +10%","Sq Yards","Removal Sq Ft","Removal Material"');
+    job.entries.forEach(function(e,i){
+      var w=parseFloat((e.sqft*1.1).toFixed(2));
+      var y=parseFloat((e.sqft/9).toFixed(2));
+      var mat=e.areaMat==='carpet'?'Carpet':e.areaMat==='hard'?'Hard surface':'—';
+      rows.push((i+1)+',"'+e.area+'","'+mat+'",'+(e.floor||'—')+','+e.len+','+e.wid+','+e.sqft+','+w+','+y+','+(e.remSqft||0)+','+(e.remMat||'—'));
+    });
+    rows.push('"","TOTAL","","","","'+total.toFixed(2)+'","'+totalWaste.toFixed(2)+'","'+totalYards.toFixed(2)+'","",""');
+    rows.push('');
+    rows.push('NOTES');
+    rows.push('"'+(job.notes||'').replace(/"/g,'""')+'"');
+    var blob=new Blob([rows.join('\n')],{type:'text/csv'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=(job.name.replace(/[^a-zA-Z0-9]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')||'job')+'_'+job.dateISO+'.csv';
+    a.click();URL.revokeObjectURL(url);
+    showToast('CSV exported ✓');
+  }
+
+  /* ── PDF EXPORT ── */
+  function exportPDF(job){
+    if(!job){showToast('No job data to export');return;}
+    var total=job.entries.reduce(function(s,e){return s+e.sqft;},0);
+    var totalWaste=parseFloat((total*1.1).toFixed(2));
+    var totalYards=parseFloat((total/9).toFixed(2));
+    var carpetTotalPDF=job.entries.filter(function(e){return e.areaMat==='carpet';}).reduce(function(s,e){return s+e.sqft;},0);
+    var hardTotalPDF=job.entries.filter(function(e){return e.areaMat==='hard';}).reduce(function(s,e){return s+e.sqft;},0);
+    var doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});
+    var W=doc.internal.pageSize.getWidth();
+    var PH=doc.internal.pageSize.getHeight();
+    var L=44,R=W-44;
+    var y=48;
+    function rule(yy){doc.setDrawColor(220);doc.setLineWidth(0.5);doc.line(L,yy,R,yy);}
+    function checkPage(yy,need){if(yy+(need||40)>PH-48){doc.addPage();return 48;}return yy;}
+    function sHead(label,yy){doc.setFillColor(236,245,236);doc.rect(L,yy,R-L,18,'F');doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(60,110,60);doc.text(label.toUpperCase(),L+8,yy+12.5);return yy+26;}
+    function kv(k,v,yy,col){doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(130);doc.text(k,col,yy);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(30);doc.text(String(v),col,yy+14);return yy+30;}
+    /* header */
+    doc.setFillColor(15,26,20);doc.rect(0,0,W,70,'F');
+    doc.setFontSize(22);doc.setFont('helvetica','bold');doc.setTextColor(62,207,122);doc.text('MeasureLog',L,34);
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(130,200,130);doc.text('Job Report',L,50);
+    doc.setFontSize(9);doc.setTextColor(80,140,80);doc.text(job.date,R,50,{align:'right'});
+    y=98;
+    y=sHead('Job info',y);
+    doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(130);doc.text('Job name',L,y);
+    doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor(30);doc.text(job.name,L,y+15);
+    y+=34;rule(y);y+=14;
+    var mid=L+(R-L)/2+4;
+    /* Material totals summary */
+    y=sHead('Material totals',y);
+    doc.setFillColor(230,248,238);doc.rect(L,y-4,R-L,20,'F');
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(30);
+    doc.text('Carpet',L+4,y+10);doc.text('Hard surface',mid+4,y+10);y+=24;
+    kv('Sq ft',carpetTotalPDF.toFixed(2)+' ft²',y,L);kv('Sq ft',hardTotalPDF.toFixed(2)+' ft²',y,mid);y+=26;
+    kv('Sq yards',(carpetTotalPDF/9).toFixed(2)+' yd²',y,L);kv('+10% waste',(hardTotalPDF*1.1).toFixed(2)+' ft²',y,mid);y+=26;
+    kv('+10% waste',(carpetTotalPDF*1.1).toFixed(2)+' ft²',y,L);y+=30;
+    rule(y);y+=14;
+    y=sHead('Counts',y);
+    var stairMatLabel=job.stairMaterial==='carpet'?'Carpet':job.stairMaterial==='hard'?'Hard surface':'—';
+    kv('Stair count',job.counters.stairs,y,L);kv('Stair material',stairMatLabel,y,mid);y+=30;
+    kv('Stair width',(job.stairWidth?job.stairWidth+' in':'—'),y,L);
+    if(job.counters.stairs>0){
+      kv('Carpet material',job.counters.stairs.toFixed(1)+' yd²',y,L);
+      kv('Hard surface',job.counters.stairs*2+' ft²  (+10%: '+(job.counters.stairs*2*1.1).toFixed(1)+' ft²)',y,mid);y+=30;
+    }
+    kv('Stair noses',job.counters.noses,y,L);kv('Landings',job.counters.landings,y,mid);y+=30;
+    kv('Transitions',job.counters.transitions,y,L);y+=30;
+    if(job.stairNotes){
+      doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(130);doc.text('Stair notes',L,y);
+      doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(50);
+      var snLines=doc.splitTextToSize(job.stairNotes,R-L);doc.text(snLines,L,y+13);y+=13+snLines.length*13;
+    }
+    y+=6;rule(y);y+=14;
+    y=sHead('Casing',y);
+    kv('Perimeter LF',job.casingLF+' LF',y,L);kv('+10% waste',job.casingWaste+' LF',y,mid);y+=30;
+    doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(130);doc.text('Install type',L,y);
+    doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(30);doc.text(job.casingType,L,y+14);
+    y+=34;rule(y);y+=14;
+    y=sHead('Removal',y);
+    kv('Needed',job.removalAnswer||'—',y,L);y+=30;
+    doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(130);doc.text('Materials',L,y);
+    doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(30);
+    var matLines=doc.splitTextToSize(job.materials.join(', ')||'—',R-L);
+    doc.text(matLines,L,y+14);y+=14+matLines.length*13+10;
+    doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(130);doc.text('Items to move',L,y);
+    doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(30);
+    var moveLines=doc.splitTextToSize(job.moveItems.join(', ')||'None',R-L);
+    doc.text(moveLines,L,y+14);y+=14+moveLines.length*13+16;rule(y);y+=14;
+    y=checkPage(y,80);
+    y=sHead('Measurements',y);
+    var c=[L,L+22,L+112,L+178,L+220,L+268,L+316,L+364,L+412];
+    doc.setFillColor(226,240,226);doc.rect(L,y-4,R-L,18,'F');
+    doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.setTextColor(50,100,50);
+    ['#','Area','Material','Floor','L×W','Sq Ft','+10%','Yd²','Removal'].forEach(function(h,i){doc.text(h,c[i]+2,y+9);});
+    y+=22;
+    job.entries.forEach(function(e,i){
+      y=checkPage(y,22);
+      var w2=parseFloat((e.sqft*1.1).toFixed(2));
+      var y2=parseFloat((e.sqft/9).toFixed(2));
+      var matLabel=e.areaMat==='carpet'?'Carpet':e.areaMat==='hard'?'Hard':'-';
+      if(i%2===1){doc.setFillColor(248,252,248);doc.rect(L,y-10,R-L,20,'F');}
+      doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(40);
+      doc.text(String(i+1),c[0]+2,y);
+      doc.text(doc.splitTextToSize(e.area,c[2]-c[1]-4)[0],c[1]+2,y);
+      doc.setTextColor(e.areaMat==='carpet'?[30,160,80]:e.areaMat==='hard'?[160,120,0]:[100,100,100]);
+      doc.text(matLabel,c[2]+2,y);
+      doc.setTextColor(40);
+      doc.text(e.floor||'—',c[3]+2,y);
+      doc.text(e.len+'×'+e.wid,c[4]+2,y);
+      doc.setFont('helvetica','bold');doc.text(e.sqft.toLocaleString('en-US',{maximumFractionDigits:2}),c[5]+2,y);
+      doc.setFont('helvetica','normal');doc.setTextColor(50,140,50);doc.text(w2.toLocaleString('en-US',{maximumFractionDigits:2}),c[6]+2,y);
+      doc.setTextColor(100);doc.text(y2.toLocaleString('en-US',{maximumFractionDigits:2}),c[7]+2,y);
+      if(e.remSqft>0){doc.setTextColor(160,120,0);doc.text(e.remSqft+' '+(e.remMat||''),c[8]+2,y);}
+      y+=20;
+    });
+    doc.setFillColor(15,26,20);doc.rect(L,y-2,R-L,22,'F');
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(62,207,122);
+    doc.text('TOTAL',c[1]+2,y+13);
+    doc.text(total.toLocaleString('en-US',{maximumFractionDigits:2})+' ft²',c[4]+2,y+13);
+    doc.setFontSize(8);doc.setTextColor(80,190,120);
+    doc.text(totalWaste.toLocaleString('en-US',{maximumFractionDigits:2}),c[5]+2,y+13);
+    doc.setTextColor(60,160,100);
+    doc.text(totalYards.toLocaleString('en-US',{maximumFractionDigits:2})+' yd²',c[6]+2,y+13);
+    y+=34;rule(y);y+=14;
+    if(job.notes){
+      y=checkPage(y,60);y=sHead('Notes',y);
+      doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(50);
+      doc.splitTextToSize(job.notes,R-L).forEach(function(line){y=checkPage(y,16);doc.text(line,L,y);y+=16;});
+    }
+    var pages=doc.internal.getNumberOfPages();
+    for(var p=1;p<=pages;p++){
+      doc.setPage(p);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(180);
+      doc.text('MeasureLog · '+job.date,L,PH-24);
+      doc.text('Page '+p+' of '+pages,R,PH-24,{align:'right'});
+    }
+    doc.save((job.name.replace(/[^a-zA-Z0-9]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')||'job')+'_'+job.dateISO+'.pdf');
+    showToast('PDF saved ✓');
+  }
+
+  function showToast(msg){
+    var t=document.getElementById('toast');
+    t.textContent=msg;t.classList.add('show');
+    setTimeout(function(){t.classList.remove('show');},2200);
+  }
+
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</body>
+</html>
